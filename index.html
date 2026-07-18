@@ -1,0 +1,2369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Sistema de Gestión de Licitaciones - IHCIETI</title>
+    <style>
+        /* ============================================================
+               VARIABLES CSS Y RESET
+               ============================================================ */
+        :root {
+            --primario: #2B5B84;
+            --secundario: #4A90D9;
+            --exito: #27AE60;
+            --advertencia: #F39C12;
+            --peligro: #E74C3C;
+            --fondo: #f4f7fb;
+            --texto: #1e2a3a;
+            --texto-claro: #5a6a7a;
+            --borde: #dce3ed;
+            --sombra: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --radio: 8px;
+            --transicion: 0.25s ease;
+            --sidebar-ancho: 280px;
+            --header-altura: 64px;
+            --footer-altura: 56px;
+            --bg-sidebar: #ffffff;
+            --bg-main: #f4f7fb;
+            --bg-card: #ffffff;
+            --color-modal-overlay: rgba(0, 0, 0, 0.45);
+            --toast-bg: #1e2a3a;
+            --toast-text: #ffffff;
+        }
+
+        /* Modo oscuro */
+        [data-theme="dark"] {
+            --fondo: #121826;
+            --texto: #e8edf5;
+            --texto-claro: #9aabbf;
+            --borde: #2a3346;
+            --bg-sidebar: #1a2332;
+            --bg-main: #121826;
+            --bg-card: #1e293b;
+            --color-modal-overlay: rgba(0, 0, 0, 0.7);
+            --toast-bg: #2d3748;
+            --toast-text: #e8edf5;
+            --sombra: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: var(--fondo);
+            color: var(--texto);
+            height: 100vh;
+            display: flex;
+            transition: background var(--transicion), color var(--transicion);
+        }
+        button {
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.9rem;
+            border: none;
+            background: none;
+            color: inherit;
+        }
+        input,
+        select,
+        textarea {
+            font-family: inherit;
+            font-size: 0.9rem;
+            border: 1px solid var(--borde);
+            border-radius: var(--radio);
+            padding: 0.5rem 0.75rem;
+            background: var(--bg-card);
+            color: var(--texto);
+            transition: border var(--transicion), box-shadow var(--transicion);
+            width: 100%;
+        }
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--secundario);
+            box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.25);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--borde);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--secundario);
+            border-radius: 4px;
+        }
+
+        /* ============================================================
+               LAYOUT PRINCIPAL
+               ============================================================ */
+        #app {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ---- SIDEBAR ---- */
+        #sidebar {
+            width: var(--sidebar-ancho);
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--borde);
+            display: flex;
+            flex-direction: column;
+            padding: 1rem 0.75rem;
+            flex-shrink: 0;
+            transition: transform 0.3s ease, background var(--transicion);
+            overflow-y: auto;
+            z-index: 10;
+        }
+        #sidebar .logo {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primario);
+            padding: 0.25rem 0.5rem 1rem;
+            border-bottom: 1px solid var(--borde);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        #sidebar .logo span {
+            font-weight: 300;
+            color: var(--texto-claro);
+        }
+        #sidebar .buscar-proyecto {
+            margin-bottom: 0.75rem;
+        }
+        #sidebar .filtros-estado {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+            margin-bottom: 1rem;
+        }
+        #sidebar .filtros-estado button {
+            padding: 0.2rem 0.7rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            background: var(--borde);
+            color: var(--texto-claro);
+            transition: all var(--transicion);
+            border: 1px solid transparent;
+        }
+        #sidebar .filtros-estado button.activo {
+            background: var(--primario);
+            color: #fff;
+            border-color: var(--primario);
+        }
+        #sidebar .filtros-estado button:hover:not(.activo) {
+            background: var(--secundario);
+            color: #fff;
+        }
+        #lista-proyectos {
+            flex: 1;
+            overflow-y: auto;
+            margin: 0.5rem 0;
+        }
+        #lista-proyectos .proyecto-item {
+            padding: 0.6rem 0.75rem;
+            border-radius: var(--radio);
+            margin-bottom: 0.3rem;
+            cursor: pointer;
+            transition: background var(--transicion), border var(--transicion);
+            border-left: 3px solid transparent;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #lista-proyectos .proyecto-item:hover {
+            background: var(--borde);
+        }
+        #lista-proyectos .proyecto-item.activo {
+            background: var(--secundario);
+            color: #fff;
+            border-left-color: var(--primario);
+        }
+        #lista-proyectos .proyecto-item .estado-badge {
+            font-size: 0.6rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 12px;
+            background: var(--borde);
+            color: var(--texto-claro);
+        }
+        #sidebar .btn-nuevo {
+            background: var(--primario);
+            color: #fff;
+            padding: 0.6rem;
+            border-radius: var(--radio);
+            font-weight: 600;
+            margin-top: 0.5rem;
+            transition: background var(--transicion);
+        }
+        #sidebar .btn-nuevo:hover {
+            background: var(--secundario);
+        }
+
+        /* Toggle dark mode */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--borde);
+            font-size: 0.8rem;
+            color: var(--texto-claro);
+        }
+        .theme-toggle input[type="checkbox"] {
+            width: 36px;
+            height: 20px;
+            appearance: none;
+            background: var(--borde);
+            border-radius: 12px;
+            position: relative;
+            transition: background var(--transicion);
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .theme-toggle input[type="checkbox"]::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform var(--transicion);
+        }
+        .theme-toggle input[type="checkbox"]:checked {
+            background: var(--secundario);
+        }
+        .theme-toggle input[type="checkbox"]:checked::after {
+            transform: translateX(16px);
+        }
+
+        /* ---- MAIN ---- */
+        #main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            background: var(--bg-main);
+            transition: background var(--transicion);
+        }
+        /* Header */
+        #header {
+            background: var(--bg-card);
+            padding: 0.75rem 1.5rem;
+            border-bottom: 1px solid var(--borde);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem 1.5rem;
+            flex-shrink: 0;
+            min-height: var(--header-altura);
+            transition: background var(--transicion);
+        }
+        #header .proyecto-info {
+            flex: 1;
+            min-width: 150px;
+        }
+        #header .proyecto-info h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        #header .proyecto-info .meta {
+            font-size: 0.8rem;
+            color: var(--texto-claro);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 1rem;
+        }
+        #header .acciones {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        #header .acciones button {
+            padding: 0.35rem 0.9rem;
+            border-radius: var(--radio);
+            font-weight: 500;
+            font-size: 0.8rem;
+            transition: all var(--transicion);
+            background: var(--borde);
+        }
+        #header .acciones button.primario {
+            background: var(--primario);
+            color: #fff;
+        }
+        #header .acciones button.primario:hover {
+            background: var(--secundario);
+        }
+        #header .acciones button.peligro {
+            color: var(--peligro);
+        }
+        #header .acciones button.peligro:hover {
+            background: var(--peligro);
+            color: #fff;
+        }
+
+        /* Tabs */
+        #tabs {
+            display: flex;
+            border-bottom: 1px solid var(--borde);
+            background: var(--bg-card);
+            padding: 0 1.5rem;
+            flex-shrink: 0;
+            gap: 0.25rem;
+            transition: background var(--transicion);
+        }
+        #tabs button {
+            padding: 0.6rem 1.2rem;
+            font-weight: 500;
+            font-size: 0.85rem;
+            border-bottom: 3px solid transparent;
+            transition: all var(--transicion);
+            color: var(--texto-claro);
+            border-radius: 0;
+        }
+        #tabs button:hover {
+            color: var(--texto);
+            background: var(--borde);
+        }
+        #tabs button.activo {
+            color: var(--primario);
+            border-bottom-color: var(--primario);
+            font-weight: 600;
+        }
+
+        /* Contenido */
+        #contenido {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.25rem;
+            transition: background var(--transicion);
+        }
+        .tab-panel {
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+        .tab-panel.activo {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ---- FOOTER ---- */
+        #footer {
+            background: var(--bg-card);
+            border-top: 1px solid var(--borde);
+            padding: 0.4rem 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem 1.5rem;
+            flex-shrink: 0;
+            font-size: 0.8rem;
+            color: var(--texto-claro);
+            min-height: var(--footer-altura);
+            transition: background var(--transicion);
+        }
+        #footer .stats {
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+        }
+        #footer .stats span {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        #footer .stats .num {
+            font-weight: 600;
+            color: var(--texto);
+        }
+
+        /* ============================================================
+               COMPONENTES COMUNES
+               ============================================================ */
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+            transition: background var(--transicion), box-shadow var(--transicion);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .card-header h3 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 0.4rem 1rem;
+            border-radius: var(--radio);
+            font-weight: 500;
+            transition: all var(--transicion);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: var(--borde);
+            color: var(--texto);
+        }
+        .btn:hover {
+            filter: brightness(0.92);
+        }
+        .btn.primario {
+            background: var(--primario);
+            color: #fff;
+        }
+        .btn.exito {
+            background: var(--exito);
+            color: #fff;
+        }
+        .btn.advertencia {
+            background: var(--advertencia);
+            color: #fff;
+        }
+        .btn.peligro {
+            background: var(--peligro);
+            color: #fff;
+        }
+        .btn.pequeno {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.6rem;
+        }
+
+        /* Tablas */
+        .tabla-responsive {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th,
+        td {
+            padding: 0.6rem 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--borde);
+        }
+        th {
+            font-weight: 600;
+            color: var(--texto-claro);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        tr:hover td {
+            background: var(--borde);
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+        .badge.alta {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .badge.media {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .badge.baja {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .badge.exito {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        /* Barra de progreso */
+        .barra-progreso {
+            width: 100%;
+            height: 6px;
+            background: var(--borde);
+            border-radius: 4px;
+            overflow: hidden;
+            min-width: 60px;
+        }
+        .barra-progreso .relleno {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            background: var(--secundario);
+        }
+        .barra-progreso .relleno.completado {
+            background: var(--exito);
+        }
+
+        /* Gantt */
+        .gantt-container {
+            overflow-x: auto;
+            position: relative;
+        }
+        .gantt-tabla {
+            min-width: 700px;
+        }
+        .gantt-fila {
+            display: flex;
+            align-items: center;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid var(--borde);
+            gap: 0.5rem;
+        }
+        .gantt-fila .info {
+            flex: 0 0 180px;
+            font-size: 0.8rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .gantt-fila .barra-wrapper {
+            flex: 1;
+            height: 28px;
+            position: relative;
+            background: var(--borde);
+            border-radius: 4px;
+            min-width: 120px;
+        }
+        .gantt-fila .barra-wrapper .barra {
+            position: absolute;
+            top: 2px;
+            height: 24px;
+            border-radius: 4px;
+            transition: left 0.15s, width 0.15s;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            padding: 0 0.5rem;
+            font-size: 0.65rem;
+            color: #fff;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 20px;
+        }
+        .gantt-fila .barra-wrapper .barra:active {
+            cursor: grabbing;
+        }
+        .gantt-fila .barra-wrapper .barra.alta {
+            background: var(--peligro);
+        }
+        .gantt-fila .barra-wrapper .barra.media {
+            background: var(--advertencia);
+        }
+        .gantt-fila .barra-wrapper .barra.baja {
+            background: var(--secundario);
+        }
+        .gantt-fila .barra-wrapper .barra.completada {
+            background: var(--exito);
+        }
+        .gantt-fila .barra-wrapper .fecha-label {
+            position: absolute;
+            top: -18px;
+            font-size: 0.6rem;
+            color: var(--texto-claro);
+            transform: translateX(-50%);
+        }
+        .gantt-header {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        .gantt-header select,
+        .gantt-header label {
+            font-size: 0.8rem;
+        }
+        .gantt-header label {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        /* Kanban */
+        .kanban-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+        @media (max-width: 800px) {
+            .kanban-board {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 500px) {
+            .kanban-board {
+                grid-template-columns: 1fr;
+            }
+        }
+        .kanban-col {
+            background: var(--bg-card);
+            border-radius: var(--radio);
+            padding: 0.75rem;
+            min-height: 200px;
+            box-shadow: var(--sombra);
+            transition: background var(--transicion);
+        }
+        .kanban-col h4 {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--texto-claro);
+            margin-bottom: 0.5rem;
+            border-bottom: 1px solid var(--borde);
+            padding-bottom: 0.4rem;
+        }
+        .kanban-col .kanban-tarea {
+            background: var(--bg-main);
+            padding: 0.5rem 0.7rem;
+            border-radius: var(--radio);
+            margin-bottom: 0.4rem;
+            cursor: grab;
+            border-left: 3px solid var(--secundario);
+            font-size: 0.8rem;
+            transition: background var(--transicion), transform 0.1s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+        .kanban-col .kanban-tarea:active {
+            cursor: grabbing;
+        }
+        .kanban-col .kanban-tarea.dragging {
+            opacity: 0.4;
+        }
+        .kanban-col .kanban-tarea .tarea-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.2rem;
+            margin-top: 0.2rem;
+        }
+        .kanban-col .kanban-tarea .tarea-tags span {
+            font-size: 0.6rem;
+            background: var(--borde);
+            padding: 0.05rem 0.4rem;
+            border-radius: 10px;
+        }
+
+        /* Riesgos */
+        .riesgo-alto {
+            background: #fee2e2 !important;
+            border-left: 4px solid var(--peligro);
+        }
+        .riesgo-medio {
+            background: #fef3c7 !important;
+            border-left: 4px solid var(--advertencia);
+        }
+        .riesgo-bajo {
+            background: #dbeafe !important;
+            border-left: 4px solid var(--secundario);
+        }
+
+        /* Informes */
+        .canvas-wrapper {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        canvas {
+            width: 100% !important;
+            height: auto !important;
+            background: var(--bg-card);
+            border-radius: var(--radio);
+        }
+        .hitos-proximos {
+            font-size: 0.85rem;
+        }
+        .hitos-proximos li {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.3rem 0;
+            border-bottom: 1px solid var(--borde);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--color-modal-overlay);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            backdrop-filter: blur(3px);
+            padding: 1rem;
+        }
+        .modal-overlay.abierto {
+            display: flex;
+        }
+        .modal {
+            background: var(--bg-card);
+            border-radius: var(--radio);
+            max-width: 540px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 1.5rem 2rem 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 0.2s ease;
+            transition: background var(--transicion);
+        }
+        .modal h3 {
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+        .modal .grupo {
+            margin-bottom: 0.9rem;
+        }
+        .modal .grupo label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 0.2rem;
+            color: var(--texto-claro);
+        }
+        .modal .acciones-modal {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+            margin-top: 1.2rem;
+        }
+
+        /* Toast */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-width: 340px;
+        }
+        .toast {
+            background: var(--toast-bg);
+            color: var(--toast-text);
+            padding: 0.6rem 1.2rem;
+            border-radius: var(--radio);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+            font-size: 0.85rem;
+            animation: slideUp 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-left: 4px solid var(--secundario);
+        }
+        .toast.error {
+            border-left-color: var(--peligro);
+        }
+        .toast.exito {
+            border-left-color: var(--exito);
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive sidebar */
+        @media (max-width: 768px) {
+            #sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                transform: translateX(-100%);
+                width: 280px;
+                box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
+                border-right: none;
+                z-index: 20;
+            }
+            #sidebar.abierta {
+                transform: translateX(0);
+            }
+            #sidebar .logo {
+                font-size: 1rem;
+            }
+            .hamburguesa {
+                display: flex !important;
+            }
+            #header {
+                padding: 0.5rem 1rem;
+            }
+            #contenido {
+                padding: 0.75rem;
+            }
+            #tabs {
+                padding: 0 0.75rem;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+            }
+            #tabs button {
+                padding: 0.5rem 0.9rem;
+                font-size: 0.75rem;
+                white-space: nowrap;
+            }
+            .modal {
+                padding: 1.25rem;
+            }
+        }
+        .hamburguesa {
+            display: none;
+            font-size: 1.4rem;
+            background: none;
+            border: none;
+            color: var(--texto);
+            padding: 0.25rem 0.5rem;
+        }
+        #sidebar .cerrar-sidebar {
+            display: none;
+            align-self: flex-end;
+            background: none;
+            border: none;
+            font-size: 1.3rem;
+            color: var(--texto-claro);
+            padding: 0.25rem;
+        }
+        @media (max-width: 768px) {
+            #sidebar .cerrar-sidebar {
+                display: block;
+            }
+        }
+
+        /* Utilidades */
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .gap-1 {
+            gap: 0.5rem;
+        }
+        .mt-1 {
+            margin-top: 0.5rem;
+        }
+        .mb-1 {
+            margin-bottom: 0.5rem;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .text-claro {
+            color: var(--texto-claro);
+        }
+        .fw-600 {
+            font-weight: 600;
+        }
+        .w-auto {
+            width: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+    APP
+    ============================================================ -->
+    <div id="app">
+
+        <!-- ========== SIDEBAR ========== -->
+        <aside id="sidebar" role="navigation" aria-label="Panel de proyectos">
+            <button class="cerrar-sidebar" aria-label="Cerrar sidebar" onclick="toggleSidebar(false)">✕</button>
+            <div class="logo">📋 Licitaciones <span>IHCIETI</span></div>
+
+            <div class="buscar-proyecto">
+                <input type="text" id="buscarProyecto" placeholder="Buscar proyecto..." aria-label="Buscar proyectos" oninput="renderizarListaProyectos()">
+            </div>
+
+            <div class="filtros-estado" id="filtrosEstado" role="group" aria-label="Filtros por estado">
+                <button class="activo" data-estado="todos">Todos</button>
+                <button data-estado="En Preparación">Prep.</button>
+                <button data-estado="En Evaluación">Eval.</button>
+                <button data-estado="Adjudicado">Adjud.</button>
+                <button data-estado="Perdido">Perd.</button>
+                <button data-estado="Cancelado">Canc.</button>
+            </div>
+
+            <div id="lista-proyectos" role="list">
+                <!-- Renderizado dinámico -->
+            </div>
+
+            <button class="btn-nuevo" id="btnNuevoProyecto" onclick="abrirModalProyecto()">+ Nuevo Proyecto</button>
+
+            <div class="theme-toggle">
+                <span>🌙</span>
+                <input type="checkbox" id="toggleDark" onchange="toggleModoOscuro(this.checked)" aria-label="Alternar modo oscuro">
+                <span>☀️</span>
+            </div>
+        </aside>
+
+        <!-- ========== MAIN ========== -->
+        <main id="main">
+
+            <!-- Header -->
+            <header id="header">
+                <button class="hamburguesa" onclick="toggleSidebar(true)" aria-label="Abrir sidebar">☰</button>
+                <div class="proyecto-info" id="headerInfo">
+                    <h2 id="proyectoNombre">Selecciona un proyecto</h2>
+                    <div class="meta" id="proyectoMeta">
+                        <span>Cliente: —</span>
+                        <span>Apertura: —</span>
+                        <span>Cierre: —</span>
+                        <span>Estado: <span id="estadoBadge" class="badge">—</span></span>
+                    </div>
+                </div>
+                <div class="acciones">
+                    <button class="primario" onclick="abrirModalProyecto(true)">✎ Editar</button>
+                    <button class="peligro" onclick="eliminarProyecto()">🗑 Eliminar</button>
+                    <button onclick="exportarJSON()" title="Exportar JSON">📤 Exportar</button>
+                    <button onclick="document.getElementById('importJSON').click()" title="Importar JSON">📥 Importar</button>
+                    <input type="file" id="importJSON" accept=".json" style="display:none" onchange="importarJSON(event)">
+                </div>
+            </header>
+
+            <!-- Tabs -->
+            <nav id="tabs" role="tablist">
+                <button role="tab" class="activo" data-tab="cronograma" onclick="cambiarTab('cronograma')">📊 Cronograma</button>
+                <button role="tab" data-tab="kanban" onclick="cambiarTab('kanban')">📌 Kanban</button>
+                <button role="tab" data-tab="riesgos" onclick="cambiarTab('riesgos')">⚠️ Riesgos</button>
+                <button role="tab" data-tab="informes" onclick="cambiarTab('informes')">📈 Informes</button>
+            </nav>
+
+            <!-- Contenido -->
+            <section id="contenido">
+
+                <!-- Panel Cronograma -->
+                <div id="panel-cronograma" class="tab-panel activo" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Diagrama de Gantt</h3>
+                            <div class="gantt-header">
+                                <label>
+                                    <input type="checkbox" id="mostrarDependencias" checked> Dependencias
+                                </label>
+                                <label>
+                                    Zoom:
+                                    <select id="zoomGantt" onchange="renderizarGantt()">
+                                        <option value="dia">Día</option>
+                                        <option value="semana" selected>Semana</option>
+                                        <option value="mes">Mes</option>
+                                    </select>
+                                </label>
+                                <button class="btn primario" onclick="abrirModalTarea()">+ Tarea</button>
+                            </div>
+                        </div>
+                        <div class="gantt-container" id="ganttContainer">
+                            <!-- Renderizado dinámico -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel Kanban -->
+                <div id="panel-kanban" class="tab-panel" role="tabpanel">
+                    <div class="kanban-board" id="kanbanBoard">
+                        <!-- Renderizado dinámico -->
+                    </div>
+                </div>
+
+                <!-- Panel Riesgos -->
+                <div id="panel-riesgos" class="tab-panel" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Matriz de Riesgos</h3>
+                            <button class="btn primario" onclick="abrirModalRiesgo()">+ Agregar Riesgo</button>
+                        </div>
+                        <div class="tabla-responsive">
+                            <table id="tablaRiesgos">
+                                <thead>
+                                    <tr><th>Descripción</th><th>Probabilidad</th><th>Impacto</th><th>Nivel</th><th>Plan de Mitigación</th><th>Acciones</th></tr>
+                                </thead>
+                                <tbody id="cuerpoRiesgos"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel Informes -->
+                <div id="panel-informes" class="tab-panel" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Progreso por Responsable</h3>
+                            <button class="btn" onclick="exportarCSV()">📥 Exportar CSV</button>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="graficoProgreso" width="600" height="300"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3>Hitos Próximos (15 días)</h3>
+                        <ul class="hitos-proximos" id="listaHitosProximos"></ul>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Footer -->
+            <footer id="footer">
+                <div class="stats" id="statsFooter">
+                    <span>📌 Tareas: <span class="num" id="totalTareas">0</span></span>
+                    <span>✅ Completado: <span class="num" id="porcentajeCompletado">0%</span></span>
+                    <span>⏰ Atrasadas: <span class="num" id="tareasAtrasadas">0</span></span>
+                    <span>🏁 Próximos hitos: <span class="num" id="proximosHitos">0</span></span>
+                </div>
+                <div style="margin-left:auto; font-size:0.7rem;" id="fechaActual"></div>
+            </footer>
+
+        </main>
+    </div>
+
+    <!-- ============================================================
+    MODALES
+    ============================================================ -->
+
+    <!-- Modal Proyecto -->
+    <div class="modal-overlay" id="modalProyecto">
+        <div class="modal" role="dialog" aria-labelledby="modalProyectoTitulo">
+            <h3 id="modalProyectoTitulo">Nuevo Proyecto</h3>
+            <div class="grupo">
+                <label>Nombre del proyecto *</label>
+                <input type="text" id="proyNombre" placeholder="Ej: Adquisición de equipos para prótesis">
+            </div>
+            <div class="grupo">
+                <label>Cliente</label>
+                <input type="text" id="proyCliente" placeholder="IHCIETI">
+            </div>
+            <div class="grupo">
+                <label>Fecha de apertura</label>
+                <input type="date" id="proyApertura">
+            </div>
+            <div class="grupo">
+                <label>Fecha de cierre</label>
+                <input type="date" id="proyCierre">
+            </div>
+            <div class="grupo">
+                <label>Presupuesto estimado (L.)</label>
+                <input type="number" id="proyPresupuesto" placeholder="0.00" step="0.01">
+            </div>
+            <div class="grupo">
+                <label>Estado</label>
+                <select id="proyEstado">
+                    <option value="En Preparación">En Preparación</option>
+                    <option value="En Evaluación">En Evaluación</option>
+                    <option value="Adjudicado">Adjudicado</option>
+                    <option value="Perdido">Perdido</option>
+                    <option value="Cancelado">Cancelado</option>
+                </select>
+            </div>
+            <div class="acciones-modal">
+                <button class="btn" onclick="cerrarModal('modalProyecto')">Cancelar</button>
+                <button class="btn primario" id="btnGuardarProyecto" onclick="guardarProyecto()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tarea -->
+    <div class="modal-overlay" id="modalTarea">
+        <div class="modal" role="dialog" aria-labelledby="modalTareaTitulo">
+            <h3 id="modalTareaTitulo">Nueva Tarea</h3>
+            <div class="grupo">
+                <label>Nombre *</label>
+                <input type="text" id="tarNombre" placeholder="Ej: Preparar documentación legal">
+            </div>
+            <div class="grupo">
+                <label>Descripción</label>
+                <textarea id="tarDescripcion" rows="2"></textarea>
+            </div>
+            <div class="grupo">
+                <label>Responsable</label>
+                <input type="text" id="tarResponsable" placeholder="Nombre del responsable" list="listaResponsables">
+                <datalist id="listaResponsables"></datalist>
+            </div>
+            <div class="grupo" style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                <div style="flex:1;min-width:120px;">
+                    <label>Fecha inicio</label>
+                    <input type="date" id="tarInicio">
+                </div>
+                <div style="flex:1;min-width:120px;">
+                    <label>Fecha fin</label>
+                    <input type="date" id="tarFin">
+                </div>
+            </div>
+            <div class="grupo">
+                <label>Prioridad</label>
+                <select id="tarPrioridad">
+                    <option value="Alta">Alta</option>
+                    <option value="Media" selected>Media</option>
+                    <option value="Baja">Baja</option>
+                </select>
+            </div>
+            <div class="grupo">
+                <label>Progreso (%)</label>
+                <input type="range" id="tarProgreso" min="0" max="100" value="0" oninput="document.getElementById('tarProgresoLabel').textContent=this.value">
+                <span id="tarProgresoLabel">0</span>%
+            </div>
+            <div class="grupo">
+                <label>Etiquetas (separadas por coma)</label>
+                <input type="text" id="tarEtiquetas" placeholder="legal, compras, técnica">
+            </div>
+            <div class="grupo">
+                <label>Dependencias (tareas previas)</label>
+                <select id="tarDependencias" multiple style="height:60px;"></select>
+                <span class="text-claro" style="font-size:0.7rem;">Ctrl+clic para múltiple</span>
+            </div>
+            <div class="acciones-modal">
+                <button class="btn" onclick="cerrarModal('modalTarea')">Cancelar</button>
+                <button class="btn primario" id="btnGuardarTarea" onclick="guardarTarea()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Riesgo -->
+    <div class="modal-overlay" id="modalRiesgo">
+        <div class="modal" role="dialog" aria-labelledby="modalRiesgoTitulo">
+            <h3 id="modalRiesgoTitulo">Nuevo Riesgo</h3>
+            <div class="grupo">
+                <label>Descripción *</label>
+                <input type="text" id="riesDescripcion" placeholder="Ej: Retraso en la entrega de materiales">
+            </div>
+            <div class="grupo" style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                <div style="flex:1;min-width:80px;">
+                    <label>Probabilidad (1-10)</label>
+                    <input type="number" id="riesProbabilidad" min="1" max="10" value="5">
+                </div>
+                <div style="flex:1;min-width:80px;">
+                    <label>Impacto (1-10)</label>
+                    <input type="number" id="riesImpacto" min="1" max="10" value="5">
+                </div>
+            </div>
+            <div class="grupo">
+                <label>Plan de Mitigación</label>
+                <textarea id="riesPlan" rows="2" placeholder="Acciones para mitigar el riesgo"></textarea>
+            </div>
+            <div class="acciones-modal">
+                <button class="btn" onclick="cerrarModal('modalRiesgo')">Cancelar</button>
+                <button class="btn primario" onclick="guardarRiesgo()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div id="toast-container" aria-live="polite"></div>
+
+    <!-- ============================================================
+    JAVASCRIPT
+    ============================================================ -->
+    <script>
+        /**
+         * ============================================================
+         *  SISTEMA DE GESTIÓN DE LICITACIONES - IHCIETI
+         *  Versión 1.0 - SPA con persistencia en localStorage
+         *  Basado en pliego LPN-IHCIETI-FC-003-2026
+         * ============================================================
+         */
+
+        // ---- CONSTANTES ----
+        const ESTADOS_PROYECTO = ['En Preparación', 'En Evaluación', 'Adjudicado', 'Perdido', 'Cancelado'];
+        const ESTADOS_TAREA = ['Por Hacer', 'En Progreso', 'En Revisión', 'Completado'];
+        const PRIORIDADES = ['Alta', 'Media', 'Baja'];
+        const COLORES_PRIORIDAD = { Alta: 'var(--peligro)', Media: 'var(--advertencia)', Baja: 'var(--secundario)' };
+
+        // ---- ESTADO GLOBAL ----
+        let state = {
+            proyectos: [],
+            tareas: [],
+            hitos: [],
+            riesgos: [],
+            proyectoSeleccionado: null, // ID
+            tabActivo: 'cronograma',
+            filtroEstado: 'todos',
+            busqueda: '',
+            editandoProyecto: null, // ID o null
+            editandoTarea: null, // ID o null
+            editandoRiesgo: null, // ID o null
+            contadorId: 1000,
+        };
+
+        // ---- PERSISTENCIA ----
+        function guardarEstado() {
+            try {
+                localStorage.setItem('licitacionesState', JSON.stringify(state));
+            } catch (e) { /* ignorar */ }
+        }
+
+        function cargarEstado() {
+            try {
+                const raw = localStorage.getItem('licitacionesState');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    // Reconstruir objetos (se pierden métodos, pero solo usamos datos planos)
+                    state = parsed;
+                    // Asegurar que existan arrays
+                    state.proyectos = state.proyectos || [];
+                    state.tareas = state.tareas || [];
+                    state.hitos = state.hitos || [];
+                    state.riesgos = state.riesgos || [];
+                    state.tabActivo = state.tabActivo || 'cronograma';
+                    state.filtroEstado = state.filtroEstado || 'todos';
+                    state.busqueda = state.busqueda || '';
+                    state.contadorId = state.contadorId || 1000;
+                }
+            } catch (e) { /* ignorar */ }
+        }
+
+        // ---- UTILIDADES ----
+        function generarId() {
+            return ++state.contadorId;
+        }
+
+        function hoy() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function diasEntre(f1, f2) {
+            const d1 = new Date(f1);
+            const d2 = new Date(f2);
+            return Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24));
+        }
+
+        function formatearFecha(f) {
+            if (!f) return '—';
+            const d = new Date(f);
+            return d.toLocaleDateString('es-HN', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function nivelRiesgo(p, i) {
+            const puntaje = p * i;
+            if (puntaje >= 60) return 'Alto';
+            if (puntaje >= 30) return 'Medio';
+            return 'Bajo';
+        }
+
+        function colorNivelRiesgo(nivel) {
+            if (nivel === 'Alto') return 'var(--peligro)';
+            if (nivel === 'Medio') return 'var(--advertencia)';
+            return 'var(--secundario)';
+        }
+
+        // ---- TOAST ----
+        function mostrarToast(mensaje, tipo = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${tipo}`;
+            toast.textContent = mensaje;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ---- MODALES ----
+        function abrirModal(id) {
+            document.getElementById(id).classList.add('abierto');
+        }
+
+        function cerrarModal(id) {
+            document.getElementById(id).classList.remove('abierto');
+        }
+
+        function cerrarModalClick(e, id) {
+            if (e.target === e.currentTarget) cerrarModal(id);
+        }
+        document.querySelectorAll('.modal-overlay').forEach(el => {
+            el.addEventListener('click', function(e) {
+                if (e.target === this) this.classList.remove('abierto');
+            });
+        });
+
+        // ---- SIDEBAR ----
+        function toggleSidebar(abrir) {
+            const sb = document.getElementById('sidebar');
+            if (abrir) sb.classList.add('abierta');
+            else sb.classList.remove('abierta');
+        }
+        // Cerrar sidebar al hacer clic fuera en móvil
+        document.addEventListener('click', function(e) {
+            const sb = document.getElementById('sidebar');
+            if (window.innerWidth <= 768 && sb.classList.contains('abierta')) {
+                if (!sb.contains(e.target) && !e.target.closest('.hamburguesa')) {
+                    sb.classList.remove('abierta');
+                }
+            }
+        });
+
+        // ---- MODO OSCURO ----
+        function toggleModoOscuro(activado) {
+            document.documentElement.setAttribute('data-theme', activado ? 'dark' : 'light');
+            localStorage.setItem('licitacionesTheme', activado ? 'dark' : 'light');
+        }
+
+        function cargarTema() {
+            const tema = localStorage.getItem('licitacionesTheme');
+            if (tema === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.getElementById('toggleDark').checked = true;
+            }
+        }
+
+        // ---- PROYECTOS ----
+        function obtenerProyecto(id) {
+            return state.proyectos.find(p => p.id === id);
+        }
+
+        function obtenerTareasProyecto(idProy) {
+            return state.tareas.filter(t => t.idProyecto === idProy);
+        }
+
+        function obtenerHitosProyecto(idProy) {
+            return state.hitos.filter(h => h.idProyecto === idProy);
+        }
+
+        function obtenerRiesgosProyecto(idProy) {
+            return state.riesgos.filter(r => r.idProyecto === idProy);
+        }
+
+        function obtenerResponsables() {
+            const set = new Set();
+            state.tareas.forEach(t => { if (t.responsable) set.add(t.responsable); });
+            return Array.from(set);
+        }
+
+        function actualizarDatalistResponsables() {
+            const dl = document.getElementById('listaResponsables');
+            dl.innerHTML = '';
+            obtenerResponsables().forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r;
+                dl.appendChild(opt);
+            });
+        }
+
+        // ---- RENDERIZAR LISTA DE PROYECTOS ----
+        function renderizarListaProyectos() {
+            const container = document.getElementById('lista-proyectos');
+            const busqueda = document.getElementById('buscarProyecto').value.toLowerCase().trim();
+            const filtro = state.filtroEstado;
+
+            let filtrados = state.proyectos.filter(p => {
+                const matchNombre = p.nombre.toLowerCase().includes(busqueda);
+                const matchEstado = filtro === 'todos' || p.estado === filtro;
+                return matchNombre && matchEstado;
+            });
+
+            if (filtrados.length === 0) {
+                container.innerHTML = `<div class="text-claro" style="padding:0.5rem;text-align:center;font-size:0.85rem;">No hay proyectos</div>`;
+                return;
+            }
+
+            container.innerHTML = filtrados.map(p => `
+                    <div class="proyecto-item ${state.proyectoSeleccionado === p.id ? 'activo' : ''}"
+                         role="listitem"
+                         onclick="seleccionarProyecto(${p.id})">
+                        <span>${p.nombre}</span>
+                        <span class="estado-badge">${p.estado}</span>
+                    </div>
+                `).join('');
+        }
+
+        // ---- SELECCIONAR PROYECTO ----
+        function seleccionarProyecto(id) {
+            state.proyectoSeleccionado = id;
+            window.location.hash = `proyecto-${id}`;
+            renderizarListaProyectos();
+            actualizarHeader();
+            renderizarTabActual();
+            actualizarFooter();
+            guardarEstado();
+            // Cerrar sidebar en móvil
+            if (window.innerWidth <= 768) toggleSidebar(false);
+        }
+
+        // ---- ACTUALIZAR HEADER ----
+        function actualizarHeader() {
+            const p = state.proyectoSeleccionado ? obtenerProyecto(state.proyectoSeleccionado) : null;
+            const nombreEl = document.getElementById('proyectoNombre');
+            const metaEl = document.getElementById('proyectoMeta');
+            const badge = document.getElementById('estadoBadge');
+
+            if (!p) {
+                nombreEl.textContent = 'Selecciona un proyecto';
+                metaEl.innerHTML = '<span>Cliente: —</span><span>Apertura: —</span><span>Cierre: —</span><span>Estado: <span class="badge">—</span></span>';
+                return;
+            }
+
+            nombreEl.textContent = p.nombre;
+            const estadoColor = {
+                'En Preparación': 'badge baja',
+                'En Evaluación': 'badge media',
+                'Adjudicado': 'badge exito',
+                'Perdido': 'badge alta',
+                'Cancelado': 'badge alta'
+            } [p.estado] || 'badge';
+            badge.className = estadoColor;
+            badge.textContent = p.estado;
+
+            metaEl.innerHTML = `
+                    <span>Cliente: ${p.cliente || '—'}</span>
+                    <span>Apertura: ${formatearFecha(p.fechaApertura)}</span>
+                    <span>Cierre: ${formatearFecha(p.fechaCierre)}</span>
+                    <span>Presupuesto: L. ${p.presupuestoEstimado ? Number(p.presupuestoEstimado).toFixed(2) : '—'}</span>
+                    <span>Estado: <span class="${estadoColor}">${p.estado}</span></span>
+                `;
+        }
+
+        // ---- ACTUALIZAR FOOTER ----
+        function actualizarFooter() {
+            const tareas = state.proyectoSeleccionado ? obtenerTareasProyecto(state.proyectoSeleccionado) : [];
+            const hitos = state.proyectoSeleccionado ? obtenerHitosProyecto(state.proyectoSeleccionado) : [];
+
+            document.getElementById('totalTareas').textContent = tareas.length;
+            const completadas = tareas.filter(t => t.progreso === 100).length;
+            const pct = tareas.length ? Math.round((completadas / tareas.length) * 100) : 0;
+            document.getElementById('porcentajeCompletado').textContent = pct + '%';
+
+            const hoyStr = hoy();
+            const atrasadas = tareas.filter(t => t.fechaFin && t.fechaFin < hoyStr && t.progreso < 100).length;
+            document.getElementById('tareasAtrasadas').textContent = atrasadas;
+
+            const proximos = hitos.filter(h => h.fecha && h.fecha >= hoyStr).length;
+            document.getElementById('proximosHitos').textContent = proximos;
+
+            document.getElementById('fechaActual').textContent = new Date().toLocaleDateString('es-HN', { day: '2-digit',
+                month: 'short', year: 'numeric' });
+        }
+
+        // ---- CAMBIAR TAB ----
+        function cambiarTab(tab) {
+            state.tabActivo = tab;
+            document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('activo', b.dataset.tab === tab));
+            document.querySelectorAll('.tab-panel').forEach(el => el.classList.toggle('activo', el.id === `panel-${tab}`));
+            renderizarTabActual();
+            guardarEstado();
+        }
+
+        function renderizarTabActual() {
+            const tab = state.tabActivo;
+            if (tab === 'cronograma') renderizarGantt();
+            else if (tab === 'kanban') renderizarKanban();
+            else if (tab === 'riesgos') renderizarRiesgos();
+            else if (tab === 'informes') renderizarInformes();
+        }
+
+        // ---- RENDERIZAR GANTT ----
+        function renderizarGantt() {
+            const container = document.getElementById('ganttContainer');
+            const p = state.proyectoSeleccionado ? obtenerProyecto(state.proyectoSeleccionado) : null;
+            if (!p) {
+                container.innerHTML =
+                    '<div class="text-center text-claro" style="padding:2rem;">Selecciona un proyecto para ver el cronograma</div>';
+                return;
+            }
+
+            const tareas = obtenerTareasProyecto(p.id);
+            if (tareas.length === 0) {
+                container.innerHTML =
+                    '<div class="text-center text-claro" style="padding:2rem;">No hay tareas. Agrega una con el botón "+ Tarea"</div>';
+                return;
+            }
+
+            // Ordenar por fecha inicio
+            const sorted = [...tareas].sort((a, b) => (a.fechaInicio || '').localeCompare(b.fechaInicio || ''));
+
+            // Determinar rango de fechas
+            let fechas = sorted.map(t => t.fechaInicio).filter(Boolean);
+            let fechasFin = sorted.map(t => t.fechaFin).filter(Boolean);
+            const minDate = fechas.length ? fechas.reduce((a, b) => a < b ? a : b) : hoy();
+            const maxDate = fechasFin.length ? fechasFin.reduce((a, b) => a > b ? a : b) : hoy();
+
+            const zoom = document.getElementById('zoomGantt').value;
+            let stepDays = { dia: 1, semana: 7, mes: 30 } [zoom] || 7;
+            let totalDays = diasEntre(minDate, maxDate) + 5;
+            if (totalDays < 7) totalDays = 7;
+
+            const start = new Date(minDate);
+            start.setDate(start.getDate() - 2);
+
+            // Construir encabezados de fecha
+            let headers = [];
+            let current = new Date(start);
+            while (current <= new Date(maxDate)) {
+                const d = new Date(current);
+                headers.push(d.toISOString().split('T')[0]);
+                current.setDate(current.getDate() + stepDays);
+            }
+
+            // Ancho por columna
+            const colWidth = Math.max(40, Math.min(80, 800 / headers.length));
+
+            let html = `
+                    <div style="overflow-x:auto;">
+                    <div style="min-width:${Math.max(700, headers.length * colWidth + 200)}px;">
+                    <div style="display:flex; border-bottom:1px solid var(--borde); padding-bottom:4px; margin-bottom:4px;">
+                        <div style="flex:0 0 180px; font-weight:600; font-size:0.75rem; color:var(--texto-claro);">Tarea</div>
+                        <div style="flex:1; display:flex; position:relative; height:28px;">
+                            ${headers.map(h => `<div style="flex:1; text-align:center; font-size:0.6rem; color:var(--texto-claro); border-left:1px solid var(--borde);">${formatearFecha(h)}</div>`).join('')}
+                        </div>
+                    </div>
+                `;
+
+            const mostrarDep = document.getElementById('mostrarDependencias').checked;
+
+            sorted.forEach(tarea => {
+                const inicio = tarea.fechaInicio || minDate;
+                const fin = tarea.fechaFin || maxDate;
+                const startIdx = Math.max(0, diasEntre(start.toISOString().split('T')[0], inicio));
+                const dur = Math.max(1, diasEntre(inicio, fin) + 1);
+                const leftPct = (startIdx / totalDays) * 100;
+                const widthPct = Math.min(100 - leftPct, (dur / totalDays) * 100);
+
+                const prioridadClase = tarea.prioridad ? tarea.prioridad.toLowerCase() : 'media';
+                const completada = tarea.progreso === 100 ? 'completada' : '';
+
+                html += `
+                        <div class="gantt-fila" style="display:flex; align-items:center; padding:0.3rem 0; border-bottom:1px solid var(--borde);">
+                            <div class="info" style="flex:0 0 180px; font-size:0.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${tarea.nombre}">
+                                ${tarea.nombre}
+                                <span style="font-size:0.6rem; color:var(--texto-claro); display:block;">${tarea.responsable || '—'}</span>
+                            </div>
+                            <div class="barra-wrapper" style="flex:1; height:28px; position:relative; background:var(--borde); border-radius:4px;">
+                                <div class="barra ${prioridadClase} ${completada}" style="left:${leftPct}%; width:${Math.max(2, widthPct)}%; cursor:grab;"
+                                     draggable="true"
+                                     data-tarea-id="${tarea.id}"
+                                     title="${tarea.nombre} (${formatearFecha(inicio)} - ${formatearFecha(fin)})">
+                                    ${tarea.progreso}%
+                                </div>
+                                ${mostrarDep ? renderizarDependencias(tarea, sorted, start, totalDays) : ''}
+                            </div>
+                        </div>
+                    `;
+            });
+
+            html += '</div></div>';
+            container.innerHTML = html;
+
+            // Eventos de arrastre para las barras
+            document.querySelectorAll('.gantt-fila .barra').forEach(el => {
+                el.addEventListener('dragstart', function(e) {
+                    e.dataTransfer.setData('text/plain', this.dataset.tareaId);
+                    this.style.opacity = '0.5';
+                });
+                el.addEventListener('dragend', function(e) {
+                    this.style.opacity = '1';
+                });
+                el.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                });
+                el.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    const idOrigen = e.dataTransfer.getData('text/plain');
+                    const idDestino = this.dataset.tareaId;
+                    if (idOrigen && idDestino && idOrigen !== idDestino) {
+                        const tOrigen = state.tareas.find(t => t.id == idOrigen);
+                        const tDestino = state.tareas.find(t => t.id == idDestino);
+                        if (tOrigen && tDestino) {
+                            // Mover fechas: copiar fechas de destino a origen
+                            tOrigen.fechaInicio = tDestino.fechaInicio;
+                            tOrigen.fechaFin = tDestino.fechaFin;
+                            guardarEstado();
+                            renderizarGantt();
+                            actualizarFooter();
+                            mostrarToast('Fechas actualizadas por arrastre', 'exito');
+                        }
+                    }
+                });
+                // Doble clic para editar
+                el.addEventListener('dblclick', function() {
+                    const id = this.dataset.tareaId;
+                    abrirModalTarea(Number(id));
+                });
+            });
+        }
+
+        function renderizarDependencias(tarea, todas, start, totalDays) {
+            // Simple: flechas entre tareas dependientes
+            if (!tarea.dependencias || tarea.dependencias.length === 0) return '';
+            let html = '';
+            tarea.dependencias.forEach(depId => {
+                const dep = todas.find(t => t.id === depId);
+                if (!dep || !dep.fechaFin || !tarea.fechaInicio) return;
+                const startIdx = diasEntre(start.toISOString().split('T')[0], dep.fechaFin);
+                const endIdx = diasEntre(start.toISOString().split('T')[0], tarea.fechaInicio);
+                if (startIdx < 0 || endIdx < 0) return;
+                const left = (startIdx / totalDays) * 100;
+                const width = ((endIdx - startIdx) / totalDays) * 100;
+                if (width < 1) return;
+                html += `
+                        <div style="position:absolute; top:14px; left:${left}%; width:${width}%; height:2px; background:var(--texto-claro); opacity:0.4; pointer-events:none;">
+                            <span style="position:absolute; right:-4px; top:-4px; font-size:8px;">▶</span>
+                        </div>
+                    `;
+            });
+            return html;
+        }
+
+        // ---- RENDERIZAR KANBAN ----
+        function renderizarKanban() {
+            const board = document.getElementById('kanbanBoard');
+            const p = state.proyectoSeleccionado ? obtenerProyecto(state.proyectoSeleccionado) : null;
+            if (!p) {
+                board.innerHTML =
+                    '<div class="text-center text-claro" style="padding:2rem;grid-column:1/-1;">Selecciona un proyecto</div>';
+                return;
+            }
+
+            const tareas = obtenerTareasProyecto(p.id);
+            const columnas = ['Por Hacer', 'En Progreso', 'En Revisión', 'Completado'];
+
+            let html = '';
+            columnas.forEach(col => {
+                const items = tareas.filter(t => (t.estado || 'Por Hacer') === col);
+                html += `
+                        <div class="kanban-col" data-columna="${col}">
+                            <h4>${col} (${items.length})</h4>
+                            ${items.map(t => `
+                                <div class="kanban-tarea" draggable="true" data-tarea-id="${t.id}" style="border-left-color:${COLORES_PRIORIDAD[t.prioridad] || 'var(--secundario)'};">
+                                    <div><strong>${t.nombre}</strong></div>
+                                    <div style="font-size:0.7rem;color:var(--texto-claro);">${t.responsable || '—'} · ${t.progreso}%</div>
+                                    ${t.etiquetas && t.etiquetas.length ? `<div class="tarea-tags">${t.etiquetas.map(e => `<span>${e}</span>`).join('')}</div>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+            });
+
+            board.innerHTML = html;
+
+            // Drag & Drop
+            document.querySelectorAll('.kanban-tarea').forEach(el => {
+                el.addEventListener('dragstart', function(e) {
+                    e.dataTransfer.setData('text/plain', this.dataset.tareaId);
+                    this.classList.add('dragging');
+                });
+                el.addEventListener('dragend', function(e) {
+                    this.classList.remove('dragging');
+                });
+            });
+
+            document.querySelectorAll('.kanban-col').forEach(col => {
+                col.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.style.background = 'var(--borde)';
+                });
+                col.addEventListener('dragleave', function(e) {
+                    this.style.background = '';
+                });
+                col.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.style.background = '';
+                    const id = e.dataTransfer.getData('text/plain');
+                    if (!id) return;
+                    const tarea = state.tareas.find(t => t.id == id);
+                    if (!tarea) return;
+                    const nuevaCol = this.dataset.columna;
+                    if (tarea.estado === nuevaCol) return;
+                    tarea.estado = nuevaCol;
+                    if (nuevaCol === 'Completado') tarea.progreso = 100;
+                    guardarEstado();
+                    renderizarKanban();
+                    actualizarFooter();
+                    mostrarToast(`Tarea movida a "${nuevaCol}"`, 'exito');
+                });
+            });
+        }
+
+        // ---- RENDERIZAR RIESGOS ----
+        function renderizarRiesgos() {
+            const tbody = document.getElementById('cuerpoRiesgos');
+            const p = state.proyectoSeleccionado ? obtenerProyecto(state.proyectoSeleccionado) : null;
+            if (!p) {
+                tbody.innerHTML =
+                    '<tr><td colspan="6" class="text-center text-claro">Selecciona un proyecto para ver sus riesgos</td></tr>';
+                return;
+            }
+
+            const riesgos = obtenerRiesgosProyecto(p.id);
+            if (riesgos.length === 0) {
+                tbody.innerHTML =
+                    '<tr><td colspan="6" class="text-center text-claro">No hay riesgos registrados</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = riesgos.map(r => {
+                const nivel = nivelRiesgo(r.probabilidad, r.impacto);
+                const clase = `riesgo-${nivel.toLowerCase()}`;
+                return `
+                        <tr class="${clase}">
+                            <td>${r.descripcion}</td>
+                            <td>${r.probabilidad}</td>
+                            <td>${r.impacto}</td>
+                            <td><span class="badge" style="background:${colorNivelRiesgo(nivel)};color:#fff;">${nivel}</span></td>
+                            <td>${r.planMitigacion || '—'}</td>
+                            <td>
+                                <button class="btn pequeno" onclick="editarRiesgo(${r.id})">✎</button>
+                                <button class="btn pequeno peligro" onclick="eliminarRiesgo(${r.id})">✕</button>
+                            </td>
+                        </tr>
+                    `;
+            }).join('');
+        }
+
+        // ---- RENDERIZAR INFORMES ----
+        function renderizarInformes() {
+            const p = state.proyectoSeleccionado ? obtenerProyecto(state.proyectoSeleccionado) : null;
+            if (!p) {
+                document.getElementById('listaHitosProximos').innerHTML =
+                    '<li class="text-claro">Selecciona un proyecto</li>';
+                return;
+            }
+
+            // Hitos próximos
+            const hitos = obtenerHitosProyecto(p.id);
+            const hoyStr = hoy();
+            const proximos = hitos.filter(h => h.fecha && h.fecha >= hoyStr).sort((a, b) => (a.fecha || '').localeCompare(b
+            .fecha || ''));
+            const ul = document.getElementById('listaHitosProximos');
+            if (proximos.length === 0) {
+                ul.innerHTML = '<li class="text-claro">No hay hitos próximos</li>';
+            } else {
+                ul.innerHTML = proximos.slice(0, 10).map(h =>
+                    `<li><span>${h.nombre}</span><span>${formatearFecha(h.fecha)}</span></li>`
+                ).join('');
+            }
+
+            // Gráfico de barras - progreso por responsable
+            dibujarGraficoProgreso(p.id);
+        }
+
+        function dibujarGraficoProgreso(idProy) {
+            const canvas = document.getElementById('graficoProgreso');
+            const ctx = canvas.getContext('2d');
+            const tareas = obtenerTareasProyecto(idProy);
+
+            // Agrupar por responsable
+            const mapa = {};
+            tareas.forEach(t => {
+                const resp = t.responsable || 'Sin asignar';
+                if (!mapa[resp]) mapa[resp] = { total: 0, completado: 0 };
+                mapa[resp].total++;
+                if (t.progreso === 100) mapa[resp].completado++;
+            });
+
+            const labels = Object.keys(mapa);
+            const completados = labels.map(l => mapa[l].completado);
+            const totales = labels.map(l => mapa[l].total);
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const padding = { top: 30, bottom: 50, left: 50, right: 20 };
+            const chartW = w - padding.left - padding.right;
+            const chartH = h - padding.top - padding.bottom;
+
+            ctx.clearRect(0, 0, w, h);
+
+            if (labels.length === 0) {
+                ctx.fillStyle = 'var(--texto-claro)';
+                ctx.font = '14px system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText('No hay datos de progreso', w / 2, h / 2);
+                return;
+            }
+
+            const maxVal = Math.max(1, ...totales);
+            const barWidth = Math.min(60, chartW / labels.length * 0.6);
+            const gap = chartW / labels.length;
+
+            // Colores
+            const bgColor = getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim();
+            const textColor = getComputedStyle(document.documentElement).getPropertyValue('--texto').trim();
+            const textClaro = getComputedStyle(document.documentElement).getPropertyValue('--texto-claro').trim();
+
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, w, h);
+
+            labels.forEach((label, i) => {
+                const x = padding.left + i * gap + (gap - barWidth) / 2;
+                const compPct = mapa[label].total ? (mapa[label].completado / mapa[label].total) * 100 : 0;
+                const compHeight = (mapa[label].completado / maxVal) * chartH;
+                const totalHeight = (mapa[label].total / maxVal) * chartH;
+
+                // Barra total (fondo)
+                ctx.fillStyle = 'var(--borde)';
+                ctx.fillRect(x, padding.top + chartH - totalHeight, barWidth, totalHeight);
+
+                // Barra completado
+                if (compHeight > 0) {
+                    ctx.fillStyle = 'var(--exito)';
+                    ctx.fillRect(x, padding.top + chartH - compHeight, barWidth, compHeight);
+                }
+
+                // Porcentaje
+                ctx.fillStyle = textColor;
+                ctx.font = '11px system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${Math.round(compPct)}%`, x + barWidth / 2, padding.top + chartH - compHeight - 4);
+
+                // Label
+                ctx.fillStyle = textClaro;
+                ctx.font = '10px system-ui';
+                ctx.textAlign = 'center';
+                const labelText = label.length > 12 ? label.slice(0, 10) + '…' : label;
+                ctx.fillText(labelText, x + barWidth / 2, padding.top + chartH + 18);
+
+                // Total
+                ctx.fillStyle = textClaro;
+                ctx.font = '9px system-ui';
+                ctx.fillText(`(${mapa[label].total})`, x + barWidth / 2, padding.top + chartH + 34);
+            });
+
+            // Eje Y
+            ctx.strokeStyle = textClaro;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padding.left - 4, padding.top);
+            ctx.lineTo(padding.left - 4, padding.top + chartH);
+            ctx.stroke();
+        }
+
+        // ---- CRUD PROYECTOS ----
+        function abrirModalProyecto(editar = false) {
+            const p = editar && state.proyectoSeleccionado ? obtenerProyecto(state.proyectoSeleccionado) : null;
+            document.getElementById('modalProyectoTitulo').textContent = p ? 'Editar Proyecto' : 'Nuevo Proyecto';
+            document.getElementById('proyNombre').value = p ? p.nombre : '';
+            document.getElementById('proyCliente').value = p ? p.cliente : '';
+            document.getElementById('proyApertura').value = p ? p.fechaApertura : '';
+            document.getElementById('proyCierre').value = p ? p.fechaCierre : '';
+            document.getElementById('proyPresupuesto').value = p ? p.presupuestoEstimado : '';
+            document.getElementById('proyEstado').value = p ? p.estado : 'En Preparación';
+            state.editandoProyecto = p ? p.id : null;
+            abrirModal('modalProyecto');
+        }
+
+        function guardarProyecto() {
+            const nombre = document.getElementById('proyNombre').value.trim();
+            if (!nombre) { mostrarToast('El nombre del proyecto es obligatorio', 'error'); return; }
+
+            const data = {
+                nombre,
+                cliente: document.getElementById('proyCliente').value.trim(),
+                fechaApertura: document.getElementById('proyApertura').value || '',
+                fechaCierre: document.getElementById('proyCierre').value || '',
+                presupuestoEstimado: parseFloat(document.getElementById('proyPresupuesto').value) || 0,
+                estado: document.getElementById('proyEstado').value,
+            };
+
+            if (state.editandoProyecto) {
+                const p = obtenerProyecto(state.editandoProyecto);
+                if (p) Object.assign(p, data);
+                mostrarToast('Proyecto actualizado', 'exito');
+            } else {
+                const nuevo = { id: generarId(), ...data };
+                state.proyectos.push(nuevo);
+                state.proyectoSeleccionado = nuevo.id;
+                mostrarToast('Proyecto creado', 'exito');
+            }
+
+            cerrarModal('modalProyecto');
+            state.editandoProyecto = null;
+            renderizarListaProyectos();
+            actualizarHeader();
+            renderizarTabActual();
+            actualizarFooter();
+            guardarEstado();
+        }
+
+        function eliminarProyecto() {
+            if (!state.proyectoSeleccionado) return;
+            const p = obtenerProyecto(state.proyectoSeleccionado);
+            if (!p) return;
+            if (!confirm(`¿Eliminar el proyecto "${p.nombre}" y todas sus tareas, hitos y riesgos?`)) return;
+
+            const id = state.proyectoSeleccionado;
+            state.proyectos = state.proyectos.filter(pr => pr.id !== id);
+            state.tareas = state.tareas.filter(t => t.idProyecto !== id);
+            state.hitos = state.hitos.filter(h => h.idProyecto !== id);
+            state.riesgos = state.riesgos.filter(r => r.idProyecto !== id);
+            state.proyectoSeleccionado = state.proyectos.length ? state.proyectos[0].id : null;
+            window.location.hash = state.proyectoSeleccionado ? `proyecto-${state.proyectoSeleccionado}` : '';
+
+            renderizarListaProyectos();
+            actualizarHeader();
+            renderizarTabActual();
+            actualizarFooter();
+            guardarEstado();
+            mostrarToast('Proyecto eliminado', 'exito');
+        }
+
+        // ---- CRUD TAREAS ----
+        function abrirModalTarea(id = null) {
+            if (!state.proyectoSeleccionado) { mostrarToast('Selecciona un proyecto primero', 'error'); return; }
+
+            const tarea = id ? state.tareas.find(t => t.id === id) : null;
+            document.getElementById('modalTareaTitulo').textContent = tarea ? 'Editar Tarea' : 'Nueva Tarea';
+            document.getElementById('tarNombre').value = tarea ? tarea.nombre : '';
+            document.getElementById('tarDescripcion').value = tarea ? tarea.descripcion : '';
+            document.getElementById('tarResponsable').value = tarea ? tarea.responsable : '';
+            document.getElementById('tarInicio').value = tarea ? tarea.fechaInicio : '';
+            document.getElementById('tarFin').value = tarea ? tarea.fechaFin : '';
+            document.getElementById('tarPrioridad').value = tarea ? tarea.prioridad : 'Media';
+            document.getElementById('tarProgreso').value = tarea ? tarea.progreso : 0;
+            document.getElementById('tarProgresoLabel').textContent = tarea ? tarea.progreso : 0;
+            document.getElementById('tarEtiquetas').value = tarea && tarea.etiquetas ? tarea.etiquetas.join(', ') : '';
+
+            // Dependencias
+            const depSelect = document.getElementById('tarDependencias');
+            const tareasProy = obtenerTareasProyecto(state.proyectoSeleccionado);
+            depSelect.innerHTML = tareasProy.filter(t => t.id !== (tarea ? tarea.id : null)).map(t =>
+                `<option value="${t.id}" ${tarea && tarea.dependencias && tarea.dependencias.includes(t.id) ? 'selected' : ''}>${t.nombre}</option>`
+            ).join('');
+
+            state.editandoTarea = tarea ? tarea.id : null;
+            actualizarDatalistResponsables();
+            abrirModal('modalTarea');
+        }
+
+        function guardarTarea() {
+            const nombre = document.getElementById('tarNombre').value.trim();
+            if (!nombre) { mostrarToast('El nombre de la tarea es obligatorio', 'error'); return; }
+
+            const inicio = document.getElementById('tarInicio').value;
+            const fin = document.getElementById('tarFin').value;
+            if (inicio && fin && inicio > fin) { mostrarToast('La fecha de inicio no puede ser posterior a la fecha fin',
+                    'error'); return; }
+
+            const depSelect = document.getElementById('tarDependencias');
+            const dependencias = Array.from(depSelect.selectedOptions).map(opt => Number(opt.value));
+
+            const data = {
+                idProyecto: state.proyectoSeleccionado,
+                nombre,
+                descripcion: document.getElementById('tarDescripcion').value,
+                responsable: document.getElementById('tarResponsable').value.trim(),
+                fechaInicio: inicio,
+                fechaFin: fin,
+                duracionDias: inicio && fin ? diasEntre(inicio, fin) : 0,
+                progreso: parseInt(document.getElementById('tarProgreso').value) || 0,
+                prioridad: document.getElementById('tarPrioridad').value,
+                etiquetas: document.getElementById('tarEtiquetas').value.split(',').map(s => s.trim()).filter(Boolean),
+                dependencias: dependencias,
+                estado: 'Por Hacer',
+            };
+
+            // Validar dependencias circulares
+            if (dependencias.length > 0) {
+                // Verificar que no se dependa de sí misma
+                if (state.editandoTarea && dependencias.includes(state.editandoTarea)) {
+                    mostrarToast('Una tarea no puede depender de sí misma', 'error');
+                    return;
+                }
+                // Verificar ciclos simples
+                const tareas = obtenerTareasProyecto(state.proyectoSeleccionado);
+                const dependenciasSet = new Set(dependencias);
+                for (let t of tareas) {
+                    if (t.dependencias && t.dependencias.includes(state.editandoTarea || -1)) {
+                        // Esta tarea depende de la que estamos editando -> posible ciclo
+                        if (dependenciasSet.has(t.id)) {
+                            mostrarToast('Dependencia circular detectada', 'error');
+                            return;
+                        }
+                    }
+                }
+            }
+
+            if (state.editandoTarea) {
+                const t = state.tareas.find(t => t.id === state.editandoTarea);
+                if (t) Object.assign(t, data);
+                mostrarToast('Tarea actualizada', 'exito');
+            } else {
+                const nueva = { id: generarId(), ...data };
+                state.tareas.push(nueva);
+                // Crear hito automático si la tarea es crítica (opcional)
+                mostrarToast('Tarea creada', 'exito');
+            }
+
+            cerrarModal('modalTarea');
+            state.editandoTarea = null;
+            renderizarTabActual();
+            actualizarFooter();
+            guardarEstado();
+        }
+
+        // ---- CRUD RIESGOS ----
+        function abrirModalRiesgo(id = null) {
+            if (!state.proyectoSeleccionado) { mostrarToast('Selecciona un proyecto', 'error'); return; }
+            const riesgo = id ? state.riesgos.find(r => r.id === id) : null;
+            document.getElementById('modalRiesgoTitulo').textContent = riesgo ? 'Editar Riesgo' : 'Nuevo Riesgo';
+            document.getElementById('riesDescripcion').value = riesgo ? riesgo.descripcion : '';
+            document.getElementById('riesProbabilidad').value = riesgo ? riesgo.probabilidad : 5;
+            document.getElementById('riesImpacto').value = riesgo ? riesgo.impacto : 5;
+            document.getElementById('riesPlan').value = riesgo ? riesgo.planMitigacion : '';
+            state.editandoRiesgo = riesgo ? riesgo.id : null;
+            abrirModal('modalRiesgo');
+        }
+
+        function guardarRiesgo() {
+            const descripcion = document.getElementById('riesDescripcion').value.trim();
+            if (!descripcion) { mostrarToast('La descripción del riesgo es obligatoria', 'error'); return; }
+
+            const data = {
+                idProyecto: state.proyectoSeleccionado,
+                descripcion,
+                probabilidad: parseInt(document.getElementById('riesProbabilidad').value) || 5,
+                impacto: parseInt(document.getElementById('riesImpacto').value) || 5,
+                planMitigacion: document.getElementById('riesPlan').value.trim(),
+            };
+
+            if (state.editandoRiesgo) {
+                const r = state.riesgos.find(r => r.id === state.editandoRiesgo);
+                if (r) Object.assign(r, data);
+                mostrarToast('Riesgo actualizado', 'exito');
+            } else {
+                state.riesgos.push({ id: generarId(), ...data });
+                mostrarToast('Riesgo agregado', 'exito');
+            }
+
+            cerrarModal('modalRiesgo');
+            state.editandoRiesgo = null;
+            renderizarRiesgos();
+            guardarEstado();
+        }
+
+        function editarRiesgo(id) {
+            abrirModalRiesgo(id);
+        }
+
+        function eliminarRiesgo(id) {
+            if (!confirm('¿Eliminar este riesgo?')) return;
+            state.riesgos = state.riesgos.filter(r => r.id !== id);
+            renderizarRiesgos();
+            guardarEstado();
+            mostrarToast('Riesgo eliminado', 'exito');
+        }
+
+        // ---- EXPORTAR / IMPORTAR JSON ----
+        function exportarJSON() {
+            const data = {
+                proyectos: state.proyectos,
+                tareas: state.tareas,
+                hitos: state.hitos,
+                riesgos: state.riesgos,
+                contadorId: state.contadorId,
+                version: '1.0'
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `licitaciones_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            mostrarToast('Datos exportados', 'exito');
+        }
+
+        function importarJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.proyectos && data.tareas !== undefined) {
+                        state.proyectos = data.proyectos || [];
+                        state.tareas = data.tareas || [];
+                        state.hitos = data.hitos || [];
+                        state.riesgos = data.riesgos || [];
+                        state.contadorId = data.contadorId || 1000;
+                        // Reasignar proyecto seleccionado
+                        state.proyectoSeleccionado = state.proyectos.length ? state.proyectos[0].id : null;
+                        window.location.hash = state.proyectoSeleccionado ? `proyecto-${state.proyectoSeleccionado}` :
+                            '';
+                        renderizarListaProyectos();
+                        actualizarHeader();
+                        renderizarTabActual();
+                        actualizarFooter();
+                        guardarEstado();
+                        mostrarToast('Datos importados correctamente', 'exito');
+                    } else {
+                        mostrarToast('Formato de archivo inválido', 'error');
+                    }
+                } catch (err) {
+                    mostrarToast('Error al leer el archivo: ' + err.message, 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ---- EXPORTAR CSV ----
+        function exportarCSV() {
+            if (!state.proyectoSeleccionado) { mostrarToast('Selecciona un proyecto', 'error'); return; }
+            const tareas = obtenerTareasProyecto(state.proyectoSeleccionado);
+            if (tareas.length === 0) { mostrarToast('No hay tareas para exportar', 'error'); return; }
+
+            let csv = 'Nombre,Responsable,Fecha Inicio,Fecha Fin,Progreso,Prioridad,Estado,Etiquetas\n';
+            tareas.forEach(t => {
+                csv +=
+                    `"${t.nombre}","${t.responsable || ''}","${t.fechaInicio || ''}","${t.fechaFin || ''}",${t.progreso},"${t.prioridad}","${t.estado || 'Por Hacer'}","${(t.etiquetas || []).join(';')}"\n`;
+            });
+
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tareas_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            mostrarToast('CSV exportado', 'exito');
+        }
+
+        // ---- FILTROS DE ESTADO ----
+        document.getElementById('filtrosEstado').addEventListener('click', function(e) {
+            const btn = e.target.closest('button');
+            if (!btn || !btn.dataset.estado) return;
+            this.querySelectorAll('button').forEach(b => b.classList.remove('activo'));
+            btn.classList.add('activo');
+            state.filtroEstado = btn.dataset.estado;
+            renderizarListaProyectos();
+            guardarEstado();
+        });
+
+        // ---- ATALOS DE TECLADO ----
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'n') { e.preventDefault();
+                abrirModalProyecto(); }
+            if (e.ctrlKey && e.key === 't') { e.preventDefault();
+                abrirModalTarea(); }
+            if (e.ctrlKey && e.key === 's') { e.preventDefault();
+                guardarEstado();
+                mostrarToast('Datos guardados', 'exito'); }
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.abierto').forEach(el => el.classList.remove('abierto'));
+            }
+        });
+
+        // ---- MANEJO DE HASH ----
+        window.addEventListener('hashchange', function() {
+            const hash = window.location.hash;
+            if (hash.startsWith('#proyecto-')) {
+                const id = parseInt(hash.replace('#proyecto-', ''));
+                if (!isNaN(id) && state.proyectos.some(p => p.id === id)) {
+                    seleccionarProyecto(id);
+                }
+            }
+        });
+
+        // ---- INICIALIZAR CON DATOS DE EJEMPLO ----
+        function cargarDatosEjemplo() {
+            if (state.proyectos.length > 0) return;
+
+            const hoyStr = hoy();
+            const futuro = new Date();
+            futuro.setDate(futuro.getDate() + 45);
+            const futuroStr = futuro.toISOString().split('T')[0];
+
+            // Proyecto 1 - basado en el pliego real
+            const p1 = {
+                id: generarId(),
+                nombre: 'Adquisición de Equipos y Suministros para Prótesis',
+                cliente: 'IHCIETI',
+                fechaApertura: '2026-07-10',
+                fechaCierre: '2026-08-10',
+                presupuestoEstimado: 4500000,
+                estado: 'En Preparación'
+            };
+            state.proyectos.push(p1);
+
+            // Tareas para el proyecto 1 (basadas en el cronograma real de licitación)
+            const tareasP1 = [
+                { nombre: 'Revisión de Pliego de Condiciones', responsable: 'Abg. Córdova', fechaInicio: '2026-07-01',
+                    fechaFin: '2026-07-05', progreso: 100, prioridad: 'Alta', estado: 'Completado' },
+                { nombre: 'Preparación de Documentación Legal', responsable: 'Lic. Reyes', fechaInicio: '2026-07-05',
+                    fechaFin: '2026-07-20', progreso: 80, prioridad: 'Alta', estado: 'En Progreso' },
+                { nombre: 'Elaboración de Oferta Técnica', responsable: 'Ing. Martínez', fechaInicio: '2026-07-10',
+                    fechaFin: '2026-08-05', progreso: 40, prioridad: 'Alta', estado: 'En Progreso' },
+                { nombre: 'Cotización de Insumos (Lote 1)', responsable: 'Lic. Pérez', fechaInicio: '2026-07-12',
+                    fechaFin: '2026-07-25', progreso: 60, prioridad: 'Media', estado: 'En Progreso' },
+                { nombre: 'Cotización de Insumos (Lote 2)', responsable: 'Lic. Pérez', fechaInicio: '2026-07-15',
+                    fechaFin: '2026-07-30', progreso: 50, prioridad: 'Media', estado: 'En Progreso' },
+                { nombre: 'Preparación de Garantías Bancarias', responsable: 'Lic. Reyes', fechaInicio: '2026-07-20',
+                    fechaFin: '2026-08-01', progreso: 30, prioridad: 'Alta', estado: 'En Progreso' },
+                { nombre: 'Revisión de Especificaciones Técnicas', responsable: 'Ing. Martínez', fechaInicio: '2026-07-22',
+                    fechaFin: '2026-08-03', progreso: 45, prioridad: 'Media', estado: 'En Progreso' },
+                { nombre: 'Presentación de Oferta', responsable: 'Abg. Córdova', fechaInicio: '2026-08-08',
+                    fechaFin: '2026-08-10', progreso: 0, prioridad: 'Alta', estado: 'Por Hacer' },
+            ];
+
+            tareasP1.forEach(t => {
+                state.tareas.push({
+                    id: generarId(),
+                    idProyecto: p1.id,
+                    ...t,
+                    duracionDias: t.fechaInicio && t.fechaFin ? diasEntre(t.fechaInicio, t.fechaFin) : 0,
+                    etiquetas: t.nombre.includes('Legal') ? ['legal'] : t.nombre.includes('Técnica') ? ['técnica'] : [
+                        'operativo'
+                    ],
+                    dependencias: [],
+                });
+            });
+
+            // Hitos
+            state.hitos.push({ id: generarId(), idProyecto: p1.id, nombre: 'Reunión Informativa', fecha: '2026-07-10',
+                descripcion: 'Reunión con oferentes en IHCIETI' });
+            state.hitos.push({ id: generarId(), idProyecto: p1.id, nombre: 'Fecha límite de aclaraciones',
+                fecha: '2026-08-03', descripcion: 'Último día para recibir aclaraciones' });
+            state.hitos.push({ id: generarId(), idProyecto: p1.id, nombre: 'Apertura de ofertas', fecha: '2026-08-10',
+                descripcion: 'Acto público de apertura de ofertas' });
+
+            // Riesgos
+            state.riesgos.push({ id: generarId(), idProyecto: p1.id, descripcion: 'Retraso en la emisión de garantías',
+                probabilidad: 7, impacto: 8, planMitigacion: 'Iniciar trámites con anticipación' });
+            state.riesgos.push({ id: generarId(), idProyecto: p1.id, descripcion: 'Inconsistencias en especificaciones técnicas',
+                probabilidad: 6, impacto: 9, planMitigacion: 'Solicitar aclaraciones por escrito' });
+            state.riesgos.push({ id: generarId(), idProyecto: p1.id,
+                descripcion: 'Baja participación de oferentes', probabilidad: 4, impacto: 7,
+                planMitigacion: 'Promocionar la licitación en medios especializados' });
+
+            // Proyecto 2 (ejemplo adicional)
+            const p2 = {
+                id: generarId(),
+                nombre: 'Servicios de Capacitación en Innovación Tecnológica',
+                cliente: 'SENACIT',
+                fechaApertura: '2026-08-15',
+                fechaCierre: '2026-09-15',
+                presupuestoEstimado: 1200000,
+                estado: 'En Evaluación'
+            };
+            state.proyectos.push(p2);
+            state.tareas.push({
+                id: generarId(),
+                idProyecto: p2.id,
+                nombre: 'Diseño de programa de capacitación',
+                responsable: 'Dra. Rivera',
+                fechaInicio: '2026-08-01',
+                fechaFin: '2026-08-20',
+                duracionDias: 19,
+                progreso: 90,
+                prioridad: 'Alta',
+                estado: 'Completado',
+                etiquetas: ['diseño', 'educación'],
+                dependencias: []
+            });
+            state.tareas.push({
+                id: generarId(),
+                idProyecto: p2.id,
+                nombre: 'Selección de instructores',
+                responsable: 'Dr. Mejía',
+                fechaInicio: '2026-08-10',
+                fechaFin: '2026-08-30',
+                duracionDias: 20,
+                progreso: 60,
+                prioridad: 'Media',
+                estado: 'En Progreso',
+                etiquetas: ['recursos humanos'],
+                dependencias: []
+            });
+
+            state.hitos.push({ id: generarId(), idProyecto: p2.id, nombre: 'Inicio de capacitaciones',
+                fecha: '2026-09-01', descripcion: 'Primera sesión' });
+
+            // Proyecto 3
+            const p3 = {
+                id: generarId(),
+                nombre: 'Adquisición de Software de Gestión Documental',
+                cliente: 'IHCIETI',
+                fechaApertura: '2026-09-01',
+                fechaCierre: '2026-09-30',
+                presupuestoEstimado: 850000,
+                estado: 'En Preparación'
+            };
+            state.proyectos.push(p3);
+
+            // Seleccionar primer proyecto
+            state.proyectoSeleccionado = p1.id;
+            window.location.hash = `proyecto-${p1.id}`;
+        }
+
+        // ---- INICIO ----
+        function init() {
+            cargarTema();
+            cargarEstado();
+
+            if (state.proyectos.length === 0) {
+                cargarDatosEjemplo();
+            }
+
+            // Verificar si hay hash para selección
+            const hash = window.location.hash;
+            if (hash.startsWith('#proyecto-')) {
+                const id = parseInt(hash.replace('#proyecto-', ''));
+                if (!isNaN(id) && state.proyectos.some(p => p.id === id)) {
+                    state.proyectoSeleccionado = id;
+                }
+            }
+
+            renderizarListaProyectos();
+            actualizarHeader();
+            renderizarTabActual();
+            actualizarFooter();
+            guardarEstado();
+
+            // Actualizar cada 30 segundos (para mantener actualizado el footer)
+            setInterval(() => {
+                actualizarFooter();
+            }, 30000);
+        }
+
+        // Ejecutar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+
+</body>
+</html>
